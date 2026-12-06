@@ -57,8 +57,10 @@ A side effect, not a stated reason: WebGPU also runs beyond Apple hardware
   and sharpness exist only in the explorer (the tone curve, exposure and
   gamma, matches `buddha++`). The goal is parity between the two; see
   "Display adjustments differ between the explorer and the CLI" in
-  [`ISSUES.md`](../ISSUES.md). The README's "Future work" names the fix: a settings file that
-  `buddha++` can load, and Metropolis settings on the command line.
+  [`ISSUES.md`](../ISSUES.md). The fix, first named in the README's "Future work" and now
+  "Explorer settings file for `buddha++`" in [`IDEAS.md`](../IDEAS.md): a
+  settings file that `buddha++` can load, and Metropolis settings on the
+  command line.
 - So the hand-off format matters: the URL hash and PNG metadata should stay
   stable and close to the CLI's options (centre, channel ranges, sampler
   settings), and changes to either side should keep them loadable.

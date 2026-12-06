@@ -39,7 +39,9 @@ struct Params {
   sampler: u32, // METROPOLIS or NAIVE
   mirror: u32, // 1: also count each orbit point at its mirror image
   mirror_band: f32, // |Im| below which both a point and its mirror image are in the view
-  pad4: u32,
+  // |z|^2 past which an orbit has escaped: 8 as buddha_kernel::escaped, or more where the view
+  // reaches beyond |z| = sqrt(8), so that zoomed-out views draw their outer points.
+  escape: f32,
   pad5: u32,
 }
 
@@ -451,7 +453,7 @@ fn advance() {
   let ii = c.zi * c.zi;
   if (c.mode == REDRAW) {
     // The escape test only guards a diverged redraw.
-    if (c.i > c.last || rr + ii > 8.0) {
+    if (c.i > c.last || rr + ii > p.escape) {
       t.redraw += c.i;
       c.mode = select(PROPOSE, SEEK, p.sampler == NAIVE);
       return;
@@ -489,7 +491,7 @@ fn advance() {
   }
   var ended = false;
   var escaped_orbit = false;
-  if (rr + ii > 8.0) {
+  if (rr + ii > p.escape) {
     ended = true;
     escaped_orbit = true;
   } else if (cyclic()) {

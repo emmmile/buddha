@@ -11,10 +11,16 @@ interface NumberField {
   step: number | "any";
 }
 
+// The view stays near the set: past MAX_CENTRE nothing is drawn, past MAX_SPAN the image is a dot,
+// and below MIN_SPAN single precision shows as blocky orbits.
+const MAX_CENTRE = 4;
+const MIN_SPAN = 0.001;
+const MAX_SPAN = 16;
+
 const numbers = {
-  cre: { value: 0, step: "any" },
-  cim: { value: 0, step: "any" },
-  span: { value: 4, min: 1e-12, step: "any" },
+  cre: { value: 0, min: -MAX_CENTRE, max: MAX_CENTRE, step: "any" },
+  cim: { value: 0, min: -MAX_CENTRE, max: MAX_CENTRE, step: "any" },
+  span: { value: 4, min: MIN_SPAN, max: MAX_SPAN, step: "any" },
   lowr: { value: 512, min: 0, max: 99999, step: 1 },
   highr: { value: 8192, min: 1, max: 100000, step: 1 },
   lowg: { value: 128, min: 0, max: 99999, step: 1 },
@@ -22,7 +28,7 @@ const numbers = {
   lowb: { value: 32, min: 0, max: 99999, step: 1 },
   highb: { value: 512, min: 1, max: 100000, step: 1 },
   radius: { value: 1, min: 0.001, max: 100, step: "any" },
-  exponent_l: { value: 1, min: 0, max: 8, step: "any" },
+  exponent_l: { value: 0.2, min: 0, max: 8, step: "any" },
   exponent_c: { value: 1, min: 0, max: 8, step: "any" },
   chain_scale: { value: 1, min: 0.001, max: 100, step: "any" },
   exposure: { value: 0.2, min: -2, max: 2, step: 0.05 },
@@ -38,6 +44,17 @@ const samplers = ["metropolis", "naive"] as const;
 export const displayNames = ["exposure", "gamma", "saturation", "texture", "sharpness"] as const;
 const metropolisNames = ["radius", "exponent_l", "exponent_c", "chain_scale", "seeding"];
 type NumberName = keyof typeof numbers;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+// Brings a view that navigation produced within the limits of the window fields.
+export function clampView(cre: number, cim: number, span: number) {
+  return {
+    cre: clamp(cre, -MAX_CENTRE, MAX_CENTRE),
+    cim: clamp(cim, -MAX_CENTRE, MAX_CENTRE),
+    span: clamp(span, MIN_SPAN, MAX_SPAN),
+  };
+}
 export type Settings = Record<NumberName, number> & {
   sampler: (typeof samplers)[number];
   seeding: (typeof seedings)[number];
@@ -167,6 +184,15 @@ export function settingsHash(settings: Readonly<Settings>) {
 export function settingsFromHash(hash: string): Settings {
   const { re, im, ...values } = decodeHash(hash, hashDefaults);
   const candidate: Record<string, number | string | undefined> = { cre: re, cim: im, ...values };
+  // A window from before the limits, or past them, opens at the nearest view within them.
+  const [cre, cim, span] = [
+    candidate.cre ?? defaults.cre,
+    candidate.cim ?? defaults.cim,
+    candidate.span ?? defaults.span,
+  ];
+  if (typeof cre === "number" && typeof cim === "number" && typeof span === "number" && span > 0) {
+    Object.assign(candidate, clampView(cre, cim, span));
+  }
   const settings = { ...defaults };
   for (const [name, rule] of Object.entries(numbers) as [NumberName, NumberField][]) {
     const value = candidate[name];

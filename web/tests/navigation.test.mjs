@@ -44,6 +44,7 @@ function setup() {
   fields.get("cre").value = fields.get("cim").value = "0";
   fields.get("span").value = "4";
   const listeners = new Map();
+  const changes = { count: 0 };
   const { attachGeometry } = loadSource("geometry.ts", { HTMLInputElement: Input });
   const viewport = {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 800 }),
@@ -53,9 +54,9 @@ function setup() {
     form: { elements: { namedItem: (name) => fields.get(name) } },
     viewport,
     validSettings: () => true,
-    viewChanged() {},
+    viewChanged: () => changes.count++,
   });
-  return { fields, wheel: listeners.get("wheel") };
+  return { fields, changes, wheel: listeners.get("wheel") };
 }
 
 test("wheel zoom doubles the former step and preserves the pointer anchor", () => {
@@ -67,6 +68,36 @@ test("wheel zoom doubles the former step and preserves the pointer anchor", () =
   assert.ok(Math.abs(Number(fields.get("cim").value) + (300 * span) / 800 - 1.5) < 1e-13);
   wheel({ clientX: 900, clientY: 200, deltaY: 100, deltaMode: 0, preventDefault() {} });
   assert.ok(Math.abs(Number(fields.get("span").value) - 4) < 1e-13);
+});
+
+test("navigation stops at the span and centre limits", () => {
+  const { fields, wheel } = setup();
+  for (let i = 0; i < 20; i++) {
+    wheel({ clientX: 1200, clientY: 800, deltaY: 1000, deltaMode: 0, preventDefault() {} });
+  }
+  assert.equal(Number(fields.get("span").value), 16);
+  assert.equal(Number(fields.get("cre").value), -4);
+  assert.equal(Number(fields.get("cim").value), -4);
+  for (let i = 0; i < 100; i++) {
+    wheel({ clientX: 600, clientY: 400, deltaY: -1000, deltaMode: 0, preventDefault() {} });
+  }
+  assert.equal(Number(fields.get("span").value), 0.001);
+});
+
+test("navigation at a limit does not restart the render", () => {
+  const { fields, changes, wheel } = setup();
+  fields.get("span").value = "16";
+  wheel({ clientX: 600, clientY: 400, deltaY: 1000, deltaMode: 0, preventDefault() {} });
+  assert.equal(changes.count, 0);
+  assert.equal(fields.get("span").value, "16");
+});
+
+test("links outside the view limits open at the nearest view within them", () => {
+  const deep = settingsFromHash("#re=-0.743&im=0.131&span=1e-4");
+  assert.deepEqual([deep.cre, deep.cim, deep.span], [-0.743, 0.131, 0.001]);
+  const far = settingsFromHash("#re=5&im=-1000&span=20");
+  assert.deepEqual([far.cre, far.cim, far.span], [4, -4, 16]);
+  assert.equal(settingsFromHash("#re=0.5&span=-1").span, defaults.span);
 });
 
 const { previewTransform, previousOpacity } = loadSource("transition.ts");

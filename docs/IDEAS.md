@@ -139,6 +139,17 @@ PR #17) runs only in the explorer's WGSL port so far:
   [`ISSUES.md`](ISSUES.md)), and decide whether the lane takes over the
   `metropolis` name.
 
+## Explorer settings file for `buddha++`
+
+**Origin.** The README's "Future work" section, moved here in December 2026,
+and [ADR 0001](adr/0001-web-explorer-is-a-separate-product.md).
+
+**Idea.** The explorer replaces the Qt GUI for navigation, and long renders
+stay on the command line. Export the explorer's settings (the URL hash and PNG
+metadata already carry them) to a file that `buddha++` can load, and bring the
+Metropolis settings to the command line (see "Metropolis lanes in the CLI
+renderers" above), so a full render matches its preview.
+
 ## Blending naive and Metropolis renders
 
 **Origin.** The September 2026 session notes and the Metropolis plan's
