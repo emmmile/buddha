@@ -5,8 +5,10 @@ aren't problems go in [`IDEAS.md`](IDEAS.md).
 
 ## Numerical artifacts below span ≈ 0.001 (explorer)
 
-**Status:** open. Found by the user in October 2026 while trying Newton
-seeding (`feature/newton-seeding`, GitLab MR !3).
+**Status:** open, worked around. Found by the user in October 2026 while trying
+Newton seeding (`feature/newton-seeding`, GitLab MR !3). Since December 2026
+the span cannot go below 0.001 (`MIN_SPAN` in `web/src/settings.ts`, with
+the centre and the largest span), on zoom, in links and in the Span field.
 
 **Symptom.** In the WebGPU explorer, views with a span below about 0.001
 (the shorter side of the view, in complex units) show numerical artifacts.
@@ -35,16 +37,16 @@ artifacts start much earlier than the existing warning (`1/scale < 1e-6`, in
 - The Newton seeding's convergence test (half a pixel) and the mutation radius
   (1% of the view, in c) also approach f32 spacing at these spans.
 
-**Proposed short-term fix.** Limit the span to **0.005** for now, as the
-user suggested. 0.001 is where artifacts showed, so 0.005 leaves a margin.
-- Clamp in `geometry.ts`'s `setView` (wheel and pinch zoom), when applying a
-  URL hash, and through the Span field's minimum.
-- Replace the `1/scale < 1e-6` "Beyond single precision" message, which
-  would no longer fire.
-- The limit is a span (window size). Express it as a constant next to
-  `FULL_SPAN` in `main.ts`, so it is independent of screen size.
-- Keep it in one place, so it can later depend on the measured |dz/dc| (the
+**Short-term fix (in place).** The span is limited to **0.001**, where the
+artifacts showed, as the user chose; the earlier proposal was 0.005, for a
+margin.
+- `clampView` in `settings.ts` clamps wheel and pinch zoom (`geometry.ts`'s
+  `setView`) and URL hashes, and the Span field has the same minimum.
+- The limit is a span (window size), so it is independent of screen size. It
+  is in one place, so it can later depend on the measured |dz/dc| (the
   "precision gauge" in the research doc) instead of a fixed number.
+- The `1/scale < 1e-6` "Beyond single precision" status now shows only at the
+  smallest spans on screens over 1000 pixels on the shorter side.
 
 **Real fix.** More precision for c, and for z near the window: double-float
 emulation (df64) on the GPU, or per-chain perturbation (research doc
@@ -56,8 +58,7 @@ section 5, "Beyond f32"). Until then, the limit keeps the explorer honest.
   |dz/dc| is large, and near |c| ≥ 2 or |z| ≥ 2, where f32 spacing doubles).
 - Whether they depend on the seeding mode (Newton seeds have larger
   derivatives than walk seeds).
-- Whether the limit should sit higher or lower than 0.005 once it is in
-  place.
+- Whether the limit should sit higher than 0.001.
 
 ## Display adjustments differ between the explorer and the CLI
 
@@ -79,9 +80,10 @@ output with the same definitions as `display.wgsl` (the same blur radii and
 passes, and the same luminance), and accept them as options. Then the
 settings handed over from the explorer (the PNG metadata and URL hash, see
 [ADR 0001](adr/0001-web-explorer-is-a-separate-product.md)) can be applied as
-they are. The README's "Future work" settings file for `buddha++` is the
-natural carrier. Bit-identical output is not required: the explorer's shader
-is a port, not shared code.
+they are. The settings file for `buddha++` ("Explorer settings file for
+`buddha++`" in [`IDEAS.md`](IDEAS.md)) is the natural carrier.
+Bit-identical output is not required: the explorer's shader is a port, not
+shared code.
 
 ## Known bugs in buddha++'s legacy Metropolis sampler
 

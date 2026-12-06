@@ -66,6 +66,15 @@ function mirrorHelps(s: SamplerSettings) {
   return s.sampler === 1 || (s.cim - halfWidth < 0 && s.cim + halfWidth > 0);
 }
 
+// The |z|^2 at which orbits stop: the native kernel's 8, raised to the farthest corner of the view
+// when that lies outside |z| = sqrt(8). Past |z| = 2 orbits diverge, so this costs a step or two
+// when zoomed out and nothing once the view is inside the circle.
+function escapeNorm(minre: number, minim: number, s: SamplerSettings) {
+  const re = Math.max(Math.abs(minre), Math.abs(minre + s.height / s.scale));
+  const im = Math.max(Math.abs(minim), Math.abs(minim + s.width / s.scale));
+  return Math.max(8, re * re + im * im);
+}
+
 export class Sampler {
   onBatch: () => void = () => {};
   onError: (error: unknown) => void = () => {};
@@ -266,6 +275,7 @@ export class Sampler {
     u[23] = s.sampler;
     u[24] = mirror ? 1 : 0;
     f[25] = mirror ? Math.min(-minim, minim + s.width / s.scale) : 0;
+    f[26] = escapeNorm(s.cre - s.height / 2 / s.scale, minim, s);
     this.device.queue.writeBuffer(this.params, 0, u);
   }
 

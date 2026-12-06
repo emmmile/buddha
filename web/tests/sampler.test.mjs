@@ -7,6 +7,7 @@ import { loadSource } from "./load-source.mjs";
 
 function setup() {
   const readbacks = [];
+  const writes = [];
   let submissions = 0;
   const device = {
     createBindGroupLayout: () => ({}),
@@ -41,7 +42,7 @@ function setup() {
       finish: () => ({}),
     }),
     queue: {
-      writeBuffer() {},
+      writeBuffer: (buffer, offset, data) => writes.push(data),
       submit() {
         ++submissions;
       },
@@ -60,6 +61,7 @@ function setup() {
   return {
     sampler,
     readbacks,
+    writes,
     settings: samplerSettings(defaults, 800, 800),
     submissions: () => submissions,
   };
@@ -95,4 +97,21 @@ test("a rejected GPU readback stops sampling and reports the error", async () =>
   assert.equal(sampler.running, false);
   assert.equal(errors[0], failure);
   assert.equal(submissions(), 3);
+});
+
+test("the escape radius is the native 8 inside the circle and reaches the farthest corner", () => {
+  const { sampler, settings, writes } = setup();
+  // Params are the 28-word uniform; escape is word 26, read as f32.
+  const escape = () => new Float32Array(writes.findLast((data) => data.length === 28).buffer)[26];
+  sampler.start({ ...settings, scale: 800 / 1 }, false);
+  assert.equal(escape(), 8);
+  sampler.start({ ...settings, scale: 800 / 4 }, false);
+  assert.equal(escape(), 8);
+  sampler.start({ ...settings, scale: 800 / 16 }, false);
+  assert.equal(escape(), 128);
+  sampler.start({ ...settings, scale: 800 / 16, cre: -4, cim: 4 }, false);
+  assert.equal(escape(), 12 * 12 + 12 * 12);
+  // Re runs down the height and Im across the width.
+  sampler.start({ ...settings, width: 1600, scale: 800 / 16 }, false);
+  assert.equal(escape(), 8 * 8 + 16 * 16);
 });

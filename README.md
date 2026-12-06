@@ -173,7 +173,8 @@ yarn bench:preview # optional 1080p/4K preview benchmark, requires Deno
 Open it in a browser with WebGPU, such as Chrome, Edge or Safari 26.
 
 The explorer runs Metropolis chains (`web/src/shaders/metropolis.wgsl`, a WGSL port of
-`chain` in `core/buddha_kernel.h`) or, for comparison, a naive sampler (uniform
+`chain` in `core/buddha_kernel.h`; unlike the native kernel, its escape radius
+grows past |z| = √8 when the view reaches beyond it) or, for comparison, a naive sampler (uniform
 samples over `[-2, 2]²`, each escaping one drawn once: the unbiased
 Buddhabrot, which finds little when zoomed in) into a histogram of one bin per device
 pixel of the canvas, scaled down only on screens larger than the GPU's buffer
@@ -235,10 +236,3 @@ anchored at commit
 [`4996093`](https://github.com/emmmile/buddha/tree/4996093a5bea1caf35c517cd50c55e5d8c1cd376).
 It remains a historical reference and is not built by this command-line
 renderer.
-
-## Future work
-
-The browser explorer replaces the Qt GUI for navigation. Long renders stay on
-the command line. Possible next steps are exporting the explorer's settings to
-a file that `buddha++` can load, and bringing the Metropolis settings to the
-command line so a full render matches its preview.

@@ -27,9 +27,14 @@ rest are below.
   `SEEK → EVALUATE_SEED → PROPOSE → EVALUATE_PROPOSAL → REDRAW → PROPOSE …`.
 - Chain state persists across dispatches. Dispatches are resized toward 25 ms
   of GPU time (`steps` per lane, 16 to 16,384), with two in flight.
-- Orbit convention: **z₀ = c**, `z_{k+1} = z_k² + c`, escape at `|z|² > 8`.
+- Orbit convention: **z₀ = c**, `z_{k+1} = z_k² + c`, escape at `|z|² > 8`,
+  raised to the farthest view corner's `|z|²` when that is larger, so
+  zoomed-out views draw the orbits' outer points.
   The window test (`pixel()`) is applied to every z_k, including z₀ = c.
-- Target density `L^a · C^b` (`exponent_l`, `exponent_c`, default 1 and 1).
+- Target density `L^a · C^b` (`exponent_l`, `exponent_c`, default 0.2 and 1).
+  `exponent_l` defaulted to 1 until December 2026, when the user chose 0.2 for
+  the look. Links leave out default values, so an older link without
+  `exponent_l` now renders with 0.2; add `&exponent_l=1` to see it as it was.
   L is the escape iteration and C the number of orbit points in the window.
   Every valid proposal is drawn, accepted or not (rule 3 in
   [ADR 0002](../adr/0002-metropolis-optimises-for-the-look.md)).

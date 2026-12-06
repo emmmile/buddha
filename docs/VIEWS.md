@@ -12,7 +12,7 @@ random walk before).
 | Off-centre body | `#re=0.693517107715202&im=-0.650739363984434&span=1.13786101359672` | Where the user first saw the real-axis bias: uniform against Newton. |
 | Antenna minibrots | `#re=1.4&im=0&span=0.0148875` | Deep minibrots with a fainter one behind them. The random walk draws both; Newton seeding with boundary starts only drew the deep ones. This view exposed the seed bias ("The look changes: seed bias" in [`research/SEEDING_AND_ZOOM.md`](research/SEEDING_AND_ZOOM.md)). Compare seeding modes here. |
 | Near 1.217, wide | `#re=1.2170756143656&im=0&span=0.4756&seeding=newton` | To confirm with the user. |
-| Near 1.217, at the proposed span limit | `#re=1.217075&im=0&span=0.005&seeding=newton` | To confirm with the user. Same centre as above at span 0.005, the limit proposed for the precision artifacts in [`ISSUES.md`](ISSUES.md). |
+| Near 1.217, deep | `#re=1.217075&im=0&span=0.005&seeding=newton` | To confirm with the user. Same centre as above at span 0.005, first proposed as the span limit for the precision artifacts in [`ISSUES.md`](ISSUES.md); the limit is 0.001. |
 
 Add a view with its hash and a line on what it shows. The hash format is
 described under "URI settings" in the research doc.

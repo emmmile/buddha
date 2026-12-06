@@ -3,6 +3,7 @@
 // centre and span, the complex units across the shorter side, so it does not depend on the size
 // of the window or on how many pixels render it.
 import { field } from "./form";
+import { clampView } from "./settings";
 
 export interface Size {
   width: number;
@@ -131,16 +132,23 @@ export function attachGeometry({
     };
   }
 
-  function setView(cre: number, cim: number, span: number) {
-    if (![cre, cim, span].every(Number.isFinite) || span <= 0) return false;
-    field(form, "cre").value = String(Number(cre.toPrecision(15)));
-    field(form, "cim").value = String(Number(cim.toPrecision(15)));
-    field(form, "span").value = String(Number(span.toPrecision(15)));
+  // Navigation stops at the limits of the window fields rather than leaving them invalid.
+  function setView(re: number, im: number, size: number) {
+    if (![re, im, size].every(Number.isFinite) || size <= 0) return false;
+    const view = clampView(re, im, size);
+    const values = (["cre", "cim", "span"] as const).map((name) => [
+      name,
+      String(Number(view[name].toPrecision(15))),
+    ]);
+    // At a limit the view can stay as it is, and the render goes on.
+    if (values.every(([name, value]) => field(form, name).value === value)) return false;
+    for (const [name, value] of values) field(form, name).value = value;
     return true;
   }
 
   // Moves the view so that anchor, a complex point, lies under point at the new span.
-  function anchorView(anchor: { re: number; im: number }, point: Point, view: View, span: number) {
+  function anchorView(anchor: { re: number; im: number }, point: Point, view: View, size: number) {
+    const span = clampView(0, 0, size).span;
     return setView(
       anchor.re - (point.y - view.height / 2) * unit(view, span),
       anchor.im - (point.x - view.width / 2) * unit(view, span),
